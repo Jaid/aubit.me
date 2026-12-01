@@ -4,7 +4,8 @@ export type PermalinkState = {
   tab?: string
   yaml: string
 }
-const descriptor = '#data:j;gz;base64='
+const gzipDescriptor = '#data:j;gz;base64='
+const brotliDescriptor = '#data:j;br;base64='
 export async function encodePermalinkFragment(state: PermalinkState) {
   assertInputSize(state.yaml)
   const envelope = JSON.stringify({
@@ -15,7 +16,7 @@ export async function encodePermalinkFragment(state: PermalinkState) {
   const blob = new Blob([envelope])
   const stream = blob.stream().pipeThrough(new CompressionStream('gzip'))
   const bytes = await readBounded(stream, maxInputBytes + 100_000)
-  const fragment = descriptor + bytes.toBase64({
+  const fragment = gzipDescriptor + bytes.toBase64({
     alphabet: 'base64url',
     omitPadding: true,
   })
@@ -32,7 +33,8 @@ export async function readPermalinkState({hash}: URL): Promise<PermalinkState | 
   if (hash.length > maxPermalinkCharacters) {
     throw new Error('The shared fragment exceeds the 64,000-character limit.')
   }
-  if (!hash.startsWith(descriptor)) {
+  const descriptor = [gzipDescriptor, brotliDescriptor].find(prefix => hash.startsWith(prefix))
+  if (!descriptor) {
     throw new Error('This shared-link format is not supported.')
   }
   const payload = hash.slice(descriptor.length)
@@ -42,10 +44,7 @@ export async function readPermalinkState({hash}: URL): Promise<PermalinkState | 
   let value: unknown
   try {
     const bytes = Uint8Array.fromBase64(payload, {alphabet: 'base64url'})
-    const blob = new Blob([bytes])
-    const stream = blob.stream().pipeThrough(new DecompressionStream('gzip'))
-    // JSON escaping may use six bytes per source character; decoded editor text is checked separately.
-    const decoded = await readBounded(stream, maxInputBytes * 6 + 1024)
+    const decoded = await decompressEnvelope(bytes, descriptor)
     const decoder = new TextDecoder('utf-8', {fatal: true})
     value = JSON.parse(decoder.decode(decoded))
   } catch (error) {
@@ -71,6 +70,16 @@ export async function createShareUrl(state: PermalinkState, base = location.href
   return url.href
 }
 
+async function decompressEnvelope(bytes: Uint8Array<ArrayBuffer>, descriptor: string) {
+  // JSON escaping may use six bytes per source character; decoded editor text is checked separately.
+  const limit = maxInputBytes * 6 + 1024
+  if (descriptor === brotliDescriptor) {
+    const {default: decodeBrotli} = await import('decode-brotli')
+    return decodeBrotli(bytes, {maxOutputLength: limit})
+  }
+  const blob = new Blob([bytes])
+  return readBounded(blob.stream().pipeThrough(new DecompressionStream('gzip')), limit)
+}
 /** Read incrementally: a compressed link cannot allocate an unbounded decompressed buffer. */
 async function readBounded(stream: ReadableStream<Uint8Array>, limit: number) {
   const reader = stream.getReader()

@@ -481,6 +481,13 @@ try {
     assert.equal(await state.page.$eval('#output-tab-clank', node => node.getAttribute('aria-selected')), 'true')
   })
 
+  // Produced by Mage’s createAubitPermalink, not the viewer’s share button.
+  await check('Brotli audit permalink opens the published JSON report', async ({page}) => {
+    await page.waitForSelector('article[data-finding=sample]')
+    assert.equal(await page.$eval('[data-finding=sample] h3', node => node.textContent), 'Published audit finding')
+    assert.equal(await page.evaluate(() => location.hash), '')
+  }, {suffix: '#data:j;br;base64=G58AQBwHuWnqjkRkZWvCyUs6t1Q_MsXWX9g0sCkFDM4RIqFjZ1sXarODUMyGEkn9c3m9YUktt9JEuMRn_8jQZ2eLfAbAQ3bGCAzswhSY8pLkT-LYnV6Y_ENN0PIwaXrFyiStm-GqGw'})
+
   await check('malformed shared link keeps the local draft and explains the error', async state => {
     assert.equal(await state.page.evaluate(() => localStorage.getItem('aubit.me:input')), simple)
     assert.ok((await state.page.$eval('[role=status]', node => node.textContent)).length > 0)

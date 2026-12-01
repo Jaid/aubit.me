@@ -1,4 +1,5 @@
 import {describe, expect, test} from 'bun:test'
+import {brotliCompressSync} from 'node:zlib'
 
 import {maxInputBytes, maxPermalinkCharacters} from '#src/lib/limits.ts'
 import {createShareUrl, encodePermalinkFragment, readPermalinkState} from '#src/lib/permalink.ts'
@@ -13,7 +14,25 @@ async function pack(value: unknown) {
     omitPadding: true,
   })}`
 }
+const brotliFragment = (yaml: string) => `#data:j;br;base64=${brotliCompressSync(JSON.stringify({
+  version: 1,
+  yaml,
+})).toBase64({
+  alphabet: 'base64url',
+  omitPadding: true,
+})}`
 describe('bounded share links', () => {
+  test('opens the same JSON envelope from a Brotli-packed audit', async () => {
+    const yaml = JSON.stringify({entries: {typo: {
+      title: 'Readme typo 🧪',
+      category: 'language.spelling',
+    }}}, null, 2)
+    expect(await read(brotliFragment(yaml))).toMatchObject({yaml})
+  })
+  test('bounds Brotli output as well as decoded editor text', async () => {
+    await expect(read(brotliFragment('x'.repeat(maxInputBytes + 1)))).rejects.toThrow('input limit')
+    await expect(read(brotliFragment('x'.repeat(maxInputBytes * 7)))).rejects.toThrow('safety limit')
+  })
   test('round-trips exact Unicode source and the selected tab', async () => {
     const state = {
       yaml: '# notes 🧪\nentries: {}\n',
@@ -32,6 +51,7 @@ describe('bounded share links', () => {
     '#data:yaml=entries',
     '#data:j;gz;base64=not!base64',
     '#data:j;gz;base64=YWJj',
+    '#data:j;br;base64=YWJj',
   ])('rejects malformed or unsupported fragments: %s', async fragment => {
     await expect(read(fragment)).rejects.toThrow()
   })
