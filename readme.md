@@ -93,9 +93,9 @@ Draft text, a replacement-recovery copy, theme, selected tab, and pane layout ar
 
 Open, New, Example, incoming share links, and Format create a recovery checkpoint. Undo replacement swaps back to that checkpoint. Storage failures are shown in the footer rather than crashing the app. If another tab changes the saved draft, autosave pauses in this tab; the user can download it, reload, or explicitly choose **Save this tab**. That action preserves the other tab's saved text as the recovery copy.
 
-Sharing is opt-in. A share link contains the **entire editor text** in a compressed, versioned URL fragment. Anyone holding it can read the report. After the report opens, the viewer removes the fragment from the address bar. Malformed or oversized links leave the saved draft intact. The viewer does not read reports from query parameters.
+Sharing is opt-in. A share link contains the **entire parsed document**, including hidden entries, without schema defaults. Anyone holding it can read the report. The viewer generates YAML locally, so comments and original formatting are not preserved. Download the input for an exact copy. Share is available once the current input parses safely, even if it has schema issues. After opening, the viewer removes the fragment from the address bar. Malformed or oversized links leave the saved draft intact. The viewer does not read reports from query parameters.
 
-The viewer opens the same version 1 JSON envelope from both its gzip share links (`#data:j;gz;base64=`) and [Mage](https://github.com/Jaid/mage/tree/main/packages/aubit) audit links packed with Brotli (`#data:j;br;base64=`). Both use Base64URL and the same size limits.
+[read-permalink](https://github.com/Jaid/read-permalink) decodes both the viewer’s gzip links (`#data:j;gz;base64=`) and [Mage](https://github.com/Jaid/mage/tree/main/packages/aubit) audit links packed with Brotli (`#data:j;br;base64=`). Both use Base64URL and a JSON envelope `{version: 2, document, tab?}`. `document` can be any JSON value. `tab` optionally selects an output tab.
 
 ## Safety budgets
 

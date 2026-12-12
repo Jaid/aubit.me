@@ -3,10 +3,11 @@ import fs from 'node:fs/promises'
 import {existsSync} from 'node:fs'
 import {resolve, join} from 'node:path'
 import puppeteer from 'puppeteer-core'
+import readPermalink from 'read-permalink'
 import {preview} from 'vite'
 import {reportToMarkdown} from '#src/lib/markdown/reportToMarkdown.ts'
 import {maxInputBytes} from '#src/lib/limits.ts'
-import {parseInput} from '#src/lib/report/parseInput.ts'
+import {formatInput, parseInput} from '#src/lib/report/parseInput.ts'
 
 const output = resolve('out/test/browser')
 await fs.mkdir(output, {recursive: true})
@@ -481,32 +482,37 @@ try {
 
   await check('cyclic YAML and parser failures recover without replacing the saved source', async state => {
     await paste(state, 'entries: &loop\n  child: *loop', 'invalid')
+    assert.equal(await state.page.$eval('[aria-label="Share report"]', node => node.disabled), true)
     assert.ok((await state.page.$eval('[data-issue-list]', node => node.textContent)).includes('Recursive'))
     assert.equal(await state.page.evaluate(() => document.body.textContent.includes('Syntax-only editor')), false)
     await paste(state, simple)
     await state.page.waitForSelector('article[data-finding=simple]')
   })
 
-  await check('compressed sharing round-trips input and tab without a server-bound query', async state => {
+  await check('compressed sharing opens JSON input as YAML and restores the tab without a server-bound query', async state => {
     await paste(state, simple)
     await tab(state.page, 'clank')
     const link = await copied(state, 'Share report')
     const parsed = new URL(link)
     assert.equal(parsed.search, '')
     assert.ok(parsed.hash.startsWith('#data:j;gz;base64='))
+    const document = JSON.parse(simple)
+    assert.deepEqual(readPermalink(parsed), {version: 2, document, tab: 'clank'})
+    await tab(state.page, 'render')
     await state.page.goto(link, {waitUntil: 'networkidle0'})
     await state.page.waitForSelector('[data-input-status][data-state=valid]')
     await state.page.waitForFunction(() => location.hash === '')
-    assert.equal(await state.page.evaluate(() => localStorage.getItem('aubit.me:input')), simple)
+    await state.page.waitForFunction(text => localStorage.getItem('aubit.me:input') === text, {}, formatInput(document, 'yaml'))
     assert.equal(await state.page.$eval('#output-tab-clank', node => node.getAttribute('aria-selected')), 'true')
   })
 
   // Produced by Mage’s createAubitPermalink, not the viewer’s share button.
-  await check('Brotli audit permalink opens the published JSON report', async ({page}) => {
+  await check('Brotli audit permalink opens the published document as YAML', async ({page}) => {
     await page.waitForSelector('article[data-finding=sample]')
     assert.equal(await page.$eval('[data-finding=sample] h3', node => node.textContent), 'Published audit finding')
+    await page.waitForFunction(() => localStorage.getItem('aubit.me:input')?.startsWith('entries:\n  sample:'))
     assert.equal(await page.evaluate(() => location.hash), '')
-  }, {suffix: '#data:j;br;base64=G58AQBwHuWnqjkRkZWvCyUs6t1Q_MsXWX9g0sCkFDM4RIqFjZ1sXarODUMyGEkn9c3m9YUktt9JEuMRn_8jQZ2eLfAbAQ3bGCAzswhSY8pLkT-LYnV6Y_ENN0PIwaXrFyiStm-GqGw'})
+  }, {suffix: '#data:j;br;base64=G2sA4B2FTdlztCn3Q3htJh3R8MgPMOQNkkk_KsKyT4fFbWzsL36XR6jXLH7OQ9H1JknXmJfgXMk2XssF2DmYdCjXhv2n81LRYleW4L87AwA'})
 
   await check('malformed shared link keeps the local draft and explains the error', async state => {
     assert.equal(await state.page.evaluate(() => localStorage.getItem('aubit.me:input')), simple)

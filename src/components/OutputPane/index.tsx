@@ -34,14 +34,13 @@ type Props = {
   pending: boolean
   result: ParseResult | undefined
   tab: OutputTab
-  text: string
 }
 
 const promptInstructions = `An audit agent gave me a report. Please take a close look at the listed issues, evaluate their relevance, severity and impact and then for each one choose whether to apply the proposed changes (if any) or tackle the mentioned issues in a different way or entirely ignore them for now
 
 For each issue you decide we should act on, you can already implement and commit the changes`
 
-export default function OutputPane({result, current, pending, isStale, text, tab, cursorOffset, onTabChange, onReveal, onToggleVisibility, notify}: Props) {
+export default function OutputPane({result, current, pending, isStale, tab, cursorOffset, onTabChange, onReveal, onToggleVisibility, notify}: Props) {
   const [selected, setSelected] = useState('')
   const reportKey = result?.collection.has(selected) ? selected : ''
   const report = reportKey ? result?.collection.get(reportKey) : result?.report
@@ -94,9 +93,9 @@ export default function OutputPane({result, current, pending, isStale, text, tab
         <ActionButton aria-label={`Copy ${format}`} disabled={!canExport} doneLabel='Copied' icon='⧉' title={`Copy ${format}${canExport ? '' : ' — waiting for valid current input'}`} onClick={copy} onError={notify}>Copy{tab === 'preview' ? ' HTML' : ''}</ActionButton>
         <ActionButton aria-label={`Download ${format}`} disabled={!canExport} icon='↓' title={`Download ${format}`} onClick={download} onError={notify}>{extension}</ActionButton>
         <ActionButton
-          aria-label='Share report' disabled={!text.trim()} doneLabel='Link copied' icon='↗' title='Copy a link containing the entire editor text. Anyone with the link can read it.' onClick={async () => {
+          aria-label='Share report' disabled={pending || !current.isYamlValid} doneLabel='Link copied' icon='↗' title='Share the entire document, including hidden entries. Links open as YAML without comments or original formatting.' onClick={async () => {
             const url = await createShareUrl({
-              yaml: text,
+              document: current.raw,
               tab,
             })
             await copyText(url)

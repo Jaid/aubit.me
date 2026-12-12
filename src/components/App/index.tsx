@@ -17,7 +17,7 @@ import {useReport} from '#src/hooks/useReport.ts'
 import {downloadText} from '#src/lib/download.ts'
 import {exampleYaml, layoutStorage, readTab, saveTab} from '#src/lib/inputStore.ts'
 import {assertInputSize, inputByteLength, maxInputBytes} from '#src/lib/limits.ts'
-import {readPermalinkState} from '#src/lib/permalink.ts'
+import {openSharedReport} from '#src/lib/permalink.ts'
 import {formatInput} from '#src/lib/report/parseInput.ts'
 
 import css from './style.module.sass'
@@ -63,7 +63,7 @@ export default function App() {
       setReady(false)
       try {
         const url = new URL(location.href)
-        const state = await readPermalinkState(url)
+        const state = await openSharedReport(url)
         if (disposed || id !== linkSequence.current) {
           return
         }
@@ -72,8 +72,8 @@ export default function App() {
             notify('The shared report was not applied because you edited this draft while it was opening.')
             return
           }
-          const changed = replace(state.yaml, 'Shared report opened.', !initial)
-          if (changed || state.yaml === current.current) {
+          const changed = replace(state.text, 'Shared report opened.', !initial)
+          if (changed || state.text === current.current) {
             const sharedTab = readOutputTab(state.tab)
             if (sharedTab) {
               changeTab(sharedTab)
@@ -224,7 +224,7 @@ export default function App() {
       </Panel>
       <Separator className={css.separator} aria-label='Resize input and output panes'><span /></Separator>
       <Panel id='output' className={css.panel} minSize={isNarrow ? '30%' : '320px'}>
-        <OutputPane key={draft.replacementId} current={result} cursorOffset={cursorOffset} isStale={isStale} notify={notify} pending={pending} result={shown} tab={tab} text={text} onReveal={revealFinding} onTabChange={changeTab} onToggleVisibility={toggleVisibility} />
+        <OutputPane key={draft.replacementId} current={result} cursorOffset={cursorOffset} isStale={isStale} notify={notify} pending={pending} result={shown} tab={tab} onReveal={revealFinding} onTabChange={changeTab} onToggleVisibility={toggleVisibility} />
       </Panel>
     </Group>
     <div className={css.notice} aria-live='polite' hidden={!notice} role='status'><span>{notice}</span><button aria-label='Dismiss notification' type='button' onClick={() => setNotice('')}>×</button></div>
@@ -241,7 +241,7 @@ export default function App() {
       <p>Invalid input can leave the last valid visualization visible for context, but its exports and source navigation are disabled. Clank never substitutes stale data. Formatting reserializes parsed data, so comments are not retained.</p>
       <h3>Drafts, recovery, and sharing</h3>
       <p>Draft and theme preferences are stored locally and are not encrypted. Open, New, Example, and Format keep a recovery copy; use Undo replacement to restore it. Download important or sensitive work rather than relying on browser storage. Clearing site data removes stored drafts. If another tab writes a different draft, autosave pauses here until you explicitly choose Save this tab.</p>
-      <p><strong>Sharing is explicit:</strong> a compressed link contains the complete editor text. Anyone with that link can read it. Generated links use the fragment, not a server-bound query. Incoming links are removed from the address bar after opening.</p>
+      <p><strong>Sharing is explicit:</strong> anyone with the link can read the entire document, including hidden entries. Links open as YAML without comments or original formatting. Download the input to keep the exact text. Links use the URL fragment, not a server-bound query. The viewer removes the fragment after opening.</p>
       <h3>Limits and keyboard controls</h3>
       <p>Reports: 2 MB, 5,000 findings, 64 nesting levels, and bounded YAML alias expansion. Links: 64,000 characters. Large documents may need to be split. Parsing runs in a worker with a six-second safety budget.</p>
       <p>Drag the divider, or focus it and use arrow keys. The panes stack on narrow screens. Tab through controls; left/right arrows move between output tabs. Alt+1 through Alt+6 switch views (AltGr is ignored). Escape closes this dialog. Clipboard actions require HTTPS or localhost.</p>

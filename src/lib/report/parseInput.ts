@@ -197,7 +197,11 @@ export const parseInput = (text: string) => materializeSnapshot(parseSnapshot(te
 
 export function formatInput(raw: unknown, language: 'json' | 'yaml') {
   assertSafeData(raw)
-  const text = language === 'json' ? `${JSON.stringify(raw, null, 2)}\n` : stringify(raw, {lineWidth: 0})
+  // JSON links expand aliases, so count each occurrence when checking the rendered YAML size.
+  const text = language === 'json' ? `${JSON.stringify(raw, null, 2)}\n` : stringify(raw, {
+    aliasDuplicateObjects: false,
+    lineWidth: 0,
+  })
   assertInputSize(text)
   return text
 }
