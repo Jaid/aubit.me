@@ -1,3 +1,10 @@
+target:
+  owner: example
+  repo: demo
+  revision: abc1234
+author: GPT-6.3 Astra
+metadata:
+  effort: max
 entries:
   exposed_env_file:
     title: Sensitive environment file is tracked

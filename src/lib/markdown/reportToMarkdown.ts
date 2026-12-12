@@ -37,6 +37,17 @@ const renderFinding = (finding: Finding) => {
 }
 export const reportToMarkdown = (report: Report) => {
   const parts = ['# Aubit report']
+  const {author, metadataJson, revision, targetName, targetUrl} = report
+  if (targetName) {
+    const label = inlineCode(revision ? `${targetName}@${revision}` : targetName)
+    parts.push(`**Target:** ${targetUrl ? `[${label}](${targetUrl})` : label}`)
+  }
+  if (author) {
+    parts.push(`**Author:** ${inlineCode(author)}`)
+  }
+  if (metadataJson !== undefined) {
+    parts.push('**Metadata:**', codeBlock(metadataJson, 'json'))
+  }
   if (report.isEmpty) {
     parts.push('No findings.')
     return `${parts.join('\n\n')}\n`

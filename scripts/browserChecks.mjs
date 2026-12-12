@@ -226,18 +226,38 @@ try {
 
   await check('collection selection scopes edits and exports to the selected report', async state => {
     const {page} = state
-    const root = {entries: {same: {title: 'Document finding', category: 'hygiene'}}}
-    const nested = {entries: {same: {title: 'Collected finding', category: 'correctness', visible: false, comment: 'Follow up'}}}
+    const root = {target: 'local checkout', entries: {same: {title: 'Document finding', category: 'hygiene'}}}
+    const revision = 'abc12345'.repeat(5)
+    const nested = {
+      target: {owner: 'Jaid', repo: 'mage', revision},
+      author: 'GPT-6.3 Astra',
+      metadata: {effort: 'max', details: [null, false, '```']},
+      entries: {same: {title: 'Collected finding', category: 'correctness', visible: false, comment: 'Follow up'}},
+    }
     const doc = {...root, collection: {audit: nested}}
     await paste(state, JSON.stringify(doc))
+    const details = '[aria-label="Report details"]'
+    assert.equal(await page.$eval(details, node => node.textContent), root.target)
+    assert.equal(await page.$(details + ' a'), null)
     await page.select('#output select', 'audit')
-    assert.ok((await copied(state, 'Copy Markdown')).includes('No findings.'))
+    const link = `https://github.com/Jaid/mage/tree/${revision}`
+    await page.waitForSelector(`${details} a[href="${link}"]`)
+    assert.equal(await page.$eval(details + ' a', node => node.textContent), 'Jaid/mage@abc12345')
+    assert.ok((await page.$eval(details, node => node.textContent)).includes(nested.author))
+    await click(page, details + ' summary')
+    await page.waitForSelector(details + ' pre', {visible: true})
+    assert.deepEqual(await page.$eval(details + ' pre', node => JSON.parse(node.textContent)), nested.metadata)
+    const empty = await copied(state, 'Copy Markdown')
+    assert.ok(empty.includes('No findings.') && empty.includes(link) && empty.includes(nested.author) && !empty.includes(root.target))
+    await tab(page, 'preview')
+    assert.equal(await page.$eval('[data-markdown-preview] a', node => node.href), link)
+    assert.deepEqual(await page.$eval('[data-markdown-preview] pre[data-language=json]', node => JSON.parse(node.textContent)), nested.metadata)
     await tab(page, 'edit')
     const control = '[role=switch][aria-label="Include same in report"]'
     await click(page, control)
     await page.waitForSelector(control + '[aria-checked=true]')
     const md = await copied(state, 'Copy Markdown')
-    assert.ok(md.includes('Collected finding') && !md.includes('Document finding'))
+    assert.ok(md.includes('Collected finding') && !md.includes('Document finding') && md.includes(link) && md.includes(nested.author))
     const source = (await downloaded(state, 'Download input')).text
     assert.equal(source, JSON.stringify(doc).replace('"visible":false', '"visible":true'))
     await page.waitForFunction(value => localStorage.getItem('aubit.me:input') === value, {}, source)

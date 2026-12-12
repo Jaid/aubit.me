@@ -156,6 +156,24 @@ describe('raw value fidelity', () => {
   })
 })
 describe('complete edit support and exports', () => {
+  test('report details are data, not Markdown, and invalid path segments never become links', () => {
+    const raw = {
+      target: {
+        owner: '..',
+        repo: 'demo',
+      },
+      author: 'auditor`\n# heading',
+      metadata: {note: '```\n![image](https://example.com/image)'},
+      entries: {},
+    }
+    const report = parseInput(JSON.stringify(raw)).report!
+    expect(report.targetUrl).toBeUndefined()
+    const md = reportToMarkdown(report)
+    expect(md).toContain('**Target:** `../demo`')
+    expect(md).toContain('**Author:** ``auditor` # heading``')
+    expect(md).toContain('````json\n')
+    expect(JSON.parse(/^`{4}json\n([\s\S]*?)\n`{4}$/m.exec(md)![1])).toEqual(raw.metadata)
+  })
   test.each([
     {action: 'delete'},
     {action: 'ensure'},

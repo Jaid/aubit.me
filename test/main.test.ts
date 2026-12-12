@@ -69,6 +69,50 @@ describe('parseInput', () => {
   })
 })
 describe('Report', () => {
+  test('keeps audit details local to each report, even when no findings are enabled', () => {
+    const result = parseInput(`target: local project
+author: Reviewer
+entries: {}
+collection:
+  second:
+    target: {owner: Jaid, repo: slop.gallery, revision: feature/test}
+    author: GPT-6.3 Astra
+    metadata: {effort: max, labels: [null, 2, false]}
+    entries:
+      hidden: {title: A hidden finding, category: misc, visible: false}
+`)
+    expect(result.issues).toEqual([])
+    expect(result.report!.targetName).toBe('local project')
+    expect(result.report!.targetUrl).toBeUndefined()
+    expect(result.report!.metadataJson).toBeUndefined()
+    const selected = result.collection.get('second')!.enabled
+    expect(selected.isEmpty).toBe(true)
+    expect(selected.targetName).toBe('Jaid/slop.gallery')
+    expect(selected.revision).toBe('feature/test')
+    expect(selected.targetUrl).toBe('https://github.com/Jaid/slop.gallery/tree/feature/test')
+    expect(selected.metadata).toEqual({
+      effort: 'max',
+      labels: [null, 2, false],
+    })
+    const md = reportToMarkdown(selected)
+    expect(md).toContain('[`Jaid/slop.gallery@feature/test`](https://github.com/Jaid/slop.gallery/tree/feature/test)')
+    expect(md).toContain('**Author:** `GPT-6.3 Astra`')
+    expect(md).toContain(`\`\`\`json\n${selected.metadataJson}\n\`\`\``)
+    expect(md).toContain('No findings.')
+    expect(md).not.toContain('local project')
+    expect(md).not.toContain('A hidden finding')
+    expect(result.clank).toContain('Reviewer')
+    expect(result.clank).toContain('GPT-6.3 Astra')
+    expect(result.clank).toContain('effort max')
+    expect(result.clank).not.toContain('A hidden finding')
+  })
+  test('links the repository without a revision and preserves scalar metadata', () => {
+    const parsed = parseInput('target: {owner: Jaid, repo: workflows}\nmetadata: false\nentries: {}').report!
+    expect(parsed.targetUrl).toBe('https://github.com/Jaid/workflows')
+    expect(parsed.metadataJson).toBe('false')
+    expect(reportToMarkdown(parsed)).toContain('```json\nfalse\n```')
+    expect(parseInput('metadata: null\nentries: {}').report!.metadataJson).toBe('null')
+  })
   test('maps source locations to findings', () => {
     const finding = report.findings[0]
     expect(source.slice(finding.source!.start).startsWith(`${finding.id}:`)).toBe(true)

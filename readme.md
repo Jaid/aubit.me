@@ -42,6 +42,13 @@ The source toolbar supports Open, Example, New, YAML/JSON formatting, Undo repla
 ## Input format
 
 ```yaml
+target:
+  owner: Jaid
+  repo: mage
+  revision: ad86313a
+author: GPT-6.3 Astra
+metadata:
+  effort: max
 entries:
   meaningful_id:
     title: A clear description of the issue
@@ -56,6 +63,8 @@ entries:
 ```
 
 The editor takes an Aubit **document**. Only `entries` is required, so a standalone report can be opened directly. To collect multiple reports, map report IDs under the optional `collection` field to objects with their own `entries`. Use the report selector to choose which entries to render, edit or export as Markdown/HTML. Input downloads and share links contain the entire document, including hidden entries.
+
+Each report can supply its own `target`, `author` and `metadata`. A string target is a plain label. A repository target has `owner`, `repo` and an optional `revision`. Render and Edit link GitHub repository paths to the audited revision when given. Expand **Metadata** to inspect any JSON value. Markdown and HTML include the selected report’s details, including the full revision and metadata, even if no findings are enabled. Clank and Prompt keep the details of every report.
 
 Review fields on an entry are optional: `state` (`open`, `resolved` or `rejected`), `visible` and `comment`. Only `visible: false` hides a finding. Shared YAML anchors and aliases can be edited directly in the source. Validation, editor completion and the JSON Schema download in Help use the document schema from `aubit-schema`.
 

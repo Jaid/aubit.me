@@ -5,6 +5,7 @@ import {useEffect, useState} from 'react'
 
 import EditView from '#component/EditView'
 import FindingCard from '#component/FindingCard'
+import ReportDetails from '#component/ReportDetails'
 import {formatCount, pluralize} from '#src/lib/format.ts'
 import {getNavigationIndex} from '#src/lib/getNavigationIndex.ts'
 import {Category as CategoryClass, Priority} from '#src/lib/report/index.ts'
@@ -179,16 +180,21 @@ export default ({report, activeFindingId, allDisabled, onReveal, renderTitleActi
       setVisibleLimit(Math.ceil((index + 1) / 100) * 100)
     }
   }, [activeFindingId, findings, visibleLimit])
+  const details = <ReportDetails report={report} />
   if (report.isEmpty) {
-    return <div className={css.empty}>
-      <div className={css.emptyIcon} aria-hidden>✓</div>
-      <div className={css.emptyTitle}>{allDisabled ? 'No enabled findings' : 'No findings'}</div>
-      <div className={css.emptyText}>{allDisabled ? 'Turn on a finding in Edit to include it here.' : <>Add entries below <code>entries:</code> in the editor to see them here.</>}</div>
+    return <div className={css.container}>
+      {details}
+      <div className={css.empty}>
+        <div className={css.emptyIcon} aria-hidden>✓</div>
+        <div className={css.emptyTitle}>{allDisabled ? 'No enabled findings' : 'No findings'}</div>
+        <div className={css.emptyText}>{allDisabled ? 'Turn on a finding in Edit to include it here.' : <>Add entries below <code>entries:</code> in the editor to see them here.</>}</div>
+      </div>
     </div>
   }
   const categoryFilterLabel = categoryFilter ? CategoryClass.all.find(category => category.id === categoryFilter)?.label : undefined
   const worst = report.sorted[0].priority
   return <div className={css.container}>
+    {details}
     <section className={css.summary}>
       <div className={css.headline} style={toneStyle(worst.hue, worst.chroma)}>
         <span className={css.total}>{formatCount(report.findings.length)}</span>

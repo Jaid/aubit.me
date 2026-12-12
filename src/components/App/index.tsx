@@ -234,6 +234,7 @@ export default function App() {
       <h3>Document format</h3>
       <pre><code>{'entries:\n  meaningful_id:\n    title: A clear description of the issue\n    category: correctness\n    state: open\n    visible: true\ncollection:\n  second_review:\n    entries: {}'}</code></pre>
       <p>Only <code>entries</code> is required. Add <code>collection</code> to include other named reports. Entries can have an optional state (open, resolved or rejected), visibility and review comment.</p>
+      <p>Each report can name its <code>author</code> and <code>target</code>. Use a string for a local project or a mapping with <code>owner</code>, <code>repo</code> and optionally <code>revision</code> for a repository. Expand Metadata to inspect the report’s free-form <code>metadata</code>. These details stay in exports even when all findings are hidden.</p>
       <p>Priorities run from P0 (critical) to P4 (trivial); omitted priority defaults to P3. Categories and edits accept either one value or a nonempty array. JSON works too. Use Ctrl+Space for schema-aware completion.</p>
       <h3>What each export means</h3>
       <p>Render, Markdown and HTML show the selected report. Clank includes all reports. Prompt places review instructions before that same Clank output so you can copy both together. Turning off an entry in <strong>Edit</strong> sets <code>visible: false</code> and omits it from these outputs. Input downloads and shared links keep hidden entries. Search and grouping do not affect exports.</p>

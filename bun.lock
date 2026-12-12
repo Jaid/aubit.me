@@ -6,7 +6,7 @@
       "name": "aubit.me",
       "dependencies": {
         "antimono": "0.1.0",
-        "aubit-schema": "0.3.0",
+        "aubit-schema": "github:Jaid/aubit-schema#4ea0a6aa4f54cfb25dd71ed063a2bdd49f0aee33",
         "clsx": "2.1.1",
         "decode-brotli": "0.1.0",
         "diff": "9.0.0",
@@ -387,7 +387,7 @@
 
     "artichokie": ["artichokie@0.4.5", "", {}, "sha512-ma9643oYgSgA6CeDvKIU0zxL1eKOkbgH8/v83xFpFYB2VOPFoEmmg1iC+ooHFjLIJ3qdtfwPbEKpIW3/YxPovg=="],
 
-    "aubit-schema": ["aubit-schema@0.3.0", "", { "dependencies": { "zod": "^4.6.7" } }, "sha512-w5491zg2ViGLo0clSY0u5nt5DBm+R0Ku5+uONzTGsGr3nEzzAHfyRVw5moNGzBhlZEnccUQVlM3T0rCY98Vu0A=="],
+    "aubit-schema": ["aubit-schema@github:Jaid/aubit-schema#4ea0a6a", { "dependencies": { "zod": "4.6.7" } }, "Jaid-aubit-schema-4ea0a6a", "sha512-kB4KVh0YahOtWEqgIM01LsI3MrH1DH87lnjFCTlmrpEQQiRBHC4XIt/GPqHGdEKQYVguT639DSoyP0miErFPNA=="],
 
     "autoprefixer": ["autoprefixer@10.7.0", "", { "dependencies": { "browserslist": "^4.29.6", "caniuse-lite": "^1.0.30001826", "fraction.js": "^5.3.4", "picocolors": "^1.1.1", "postcss-value-parser": "^4.2.0" }, "peerDependencies": { "postcss": "^8.1.0" }, "bin": { "autoprefixer": "bin/autoprefixer" } }, "sha512-M4rWhYFPp8YSAfqLDT/wRN9trfe/Z/aZLPxrLQJUQRTPrChss2T+hmgaV5770J52bLuGOMzt6Hjl8tEb6YWv5Q=="],
 

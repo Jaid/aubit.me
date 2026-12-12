@@ -13,7 +13,6 @@ import {copyText, downloadText} from '#src/lib/download.ts'
 import {htmlDocument, renderMarkdown} from '#src/lib/markdown/renderMarkdown.ts'
 import {reportToMarkdown} from '#src/lib/markdown/reportToMarkdown.ts'
 import {createShareUrl} from '#src/lib/permalink.ts'
-import {Report} from '#src/lib/report/Report.ts'
 
 import css from './style.module.sass'
 
@@ -47,7 +46,7 @@ export default function OutputPane({result, current, pending, isStale, text, tab
   const reportKey = result?.collection.has(selected) ? selected : ''
   const report = reportKey ? result?.collection.get(reportKey) : result?.report
   const activeFindingId = !isStale && cursorOffset !== undefined ? report?.getFindingAtOffset(cursorOffset)?.id : undefined
-  const enabledReport = useMemo(() => (report?.findings.some(finding => !finding.visible) ? new Report(report.findings.filter(finding => finding.visible)) : report), [report])
+  const enabledReport = useMemo(() => report?.enabled, [report])
   const markdown = useMemo(() => (enabledReport ? reportToMarkdown(enabledReport) : ''), [enabledReport])
   const shown = tab === 'edit' ? report : enabledReport
   const entrySwitch = (finding: Finding) => <EntrySwitch id={finding.id} disabled={isStale && !pending || !finding.source?.visibilityEdit} enabled={finding.visible} pending={pending} title={finding.source?.visibilityEdit ? undefined : 'Edit this entry’s visibility directly in the source.'} onToggle={() => onToggleVisibility(finding)} />

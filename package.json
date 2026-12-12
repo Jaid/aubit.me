@@ -34,7 +34,7 @@
   },
   "dependencies": {
     "antimono": "0.1.0",
-    "aubit-schema": "0.3.0",
+    "aubit-schema": "github:Jaid/aubit-schema#4ea0a6aa4f54cfb25dd71ed063a2bdd49f0aee33",
     "clsx": "2.1.1",
     "decode-brotli": "0.1.0",
     "diff": "9.0.0",

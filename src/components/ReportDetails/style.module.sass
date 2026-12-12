@@ -1,0 +1,43 @@
+.details
+  display: grid
+  grid-template-columns: minmax(0, 1fr) auto
+  align-items: baseline
+  column-gap: 12px
+  color: var(--muted)
+  font-size: 13px
+  overflow-wrap: anywhere
+  details
+    display: contents
+    &::details-content
+      grid-column: 1 / -1
+  summary
+    cursor: pointer
+    font-size: 12px
+    &:hover
+      color: var(--foreground)
+  pre
+    max-height: 16rem
+    overflow: auto
+    margin: 10px 0 0
+    padding: 10px 12px
+    border-radius: 8px
+    background: var(--code-surface)
+    color: var(--foreground)
+    font-size: 12px
+    line-height: 1.5
+
+.identity
+  display: flex
+  flex-wrap: wrap
+  gap: 4px 10px
+  a, strong
+    font-weight: 600
+  a
+    text-decoration: none
+    &:hover
+      text-decoration: underline
+  strong
+    color: var(--foreground)
+  code
+    font-weight: 400
+    font-size: 12px
