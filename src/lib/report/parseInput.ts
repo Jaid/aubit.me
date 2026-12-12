@@ -20,6 +20,8 @@ export type InputIssue = {
 
 /** structured-cloneable data exchanged with the parser worker */
 export type ParseSnapshot = {
+  /** Inclusive, one-based body lines, excluding each literal or folded scalar’s header. */
+  blockScalarLines: Array<[number, number]>
   clank: string | null
   data?: DocumentData
   issues: ReadonlyArray<InputIssue>
@@ -36,6 +38,7 @@ export type ParseResult = Omit<ParseSnapshot, 'data' | 'locations'> & {
 
 export function inputFailure(text: string, message: string): ParseSnapshot {
   return {
+    blockScalarLines: [],
     text,
     language: 'yaml',
     isYamlValid: false,
@@ -87,6 +90,7 @@ const clankData = (raw: unknown) => {
 /** Capture raw data before schema defaults or domain normalization. */
 export function parseSnapshot(text: string): ParseSnapshot {
   const result: ParseSnapshot = {
+    blockScalarLines: [],
     text,
     language: 'yaml',
     isYamlValid: false,
@@ -130,11 +134,23 @@ export function parseSnapshot(text: string): ParseSnapshot {
       })
       return result
     }
-    visit(document, {Pair: (_key, pair) => {
-      if (!isScalar(pair.key) || typeof pair.key.value !== 'string') {
-        throw new Error('Mapping keys must be strings. Quote numeric finding IDs; complex YAML keys are not supported.')
-      }
-    }})
+    visit(document, {
+      Pair: (_key, pair) => {
+        if (!isScalar(pair.key) || typeof pair.key.value !== 'string') {
+          throw new Error('Mapping keys must be strings. Quote numeric finding IDs; complex YAML keys are not supported.')
+        }
+      },
+      Scalar: (_key, node) => {
+        if (node.range && (node.type === 'BLOCK_LITERAL' || node.type === 'BLOCK_FOLDED')) {
+          const [start, end] = node.range
+          const first = lineCounter.linePos(start).line + 1
+          const last = lineCounter.linePos(end - 1).line
+          if (first <= last) {
+            result.blockScalarLines.push([first, last])
+          }
+        }
+      },
+    })
     const raw: unknown = document.toJS({maxAliasCount: 100})
     assertSafeData(raw)
     const clank = stringifyClank(clankData(raw) as Parameters<typeof stringifyClank>[0])

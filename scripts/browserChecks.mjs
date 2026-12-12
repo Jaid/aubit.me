@@ -489,6 +489,31 @@ try {
     await state.page.waitForSelector('article[data-finding=simple]')
   })
 
+  await check('nested code in YAML block scalars stays string-colored until the next real key', async state => {
+    const source = `entries:
+  example:
+    title: A block scalar example
+    description: |2-
+          if (!response.body) {
+            throw new TypeError('Missing body')
+          }
+          const body: ReadableStream = response.body
+    category: correctness`
+    await paste(state, source)
+    const checkColors = () => state.page.waitForFunction(() => {
+      const color = needle => {
+        const span = Array.from(document.querySelectorAll('#input .view-line span')).find(node => !node.children.length && node.textContent.replaceAll('\u00a0', ' ').includes(needle))
+        return span && getComputedStyle(span).color
+      }
+      const key = color('category')
+      const value = color('correctness')
+      return key && value && key !== value && color('description') === key && color('const body') === value
+    })
+    await checkColors()
+    await state.page.reload({waitUntil: 'networkidle0'})
+    await checkColors()
+  })
+
   await check('compressed sharing opens JSON input as YAML and restores the tab without a server-bound query', async state => {
     await paste(state, simple)
     await tab(state.page, 'clank')

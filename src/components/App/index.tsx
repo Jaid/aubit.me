@@ -216,7 +216,7 @@ export default function App() {
           <EditorHeader
             canFormat={!pending && result.isYamlValid} canUndo={draft.hasBackup && ready} issueCount={result.issues.length} language={result.language} pending={pending} ready={ready} onDownload={downloadInput} onExample={() => replace(exampleYaml, 'Example loaded.')} onFormat={format} onHelp={() => help.current?.showModal()} onNew={() => replace('entries: {}\n', 'New document created.')} onOpenFile={importFile} onUndo={draft.restore}
           />
-          <div className={css.paneBody}><InputEditor disabled={!ready} issues={pending ? [] : result.issues} language={result.language} value={text} ref={editor} onChange={draft.update} onCursorOffsetChange={setCursorOffset} /></div>
+          <div className={css.paneBody}><InputEditor blockScalarLines={pending ? undefined : result.blockScalarLines} disabled={!ready} issues={pending ? [] : result.issues} language={result.language} value={text} ref={editor} onChange={draft.update} onCursorOffsetChange={setCursorOffset} /></div>
           {!pending && ready && <IssueList issues={result.issues} onReveal={revealIssue} />}
           <footer className={css.inputFooter}><span data-save-state={draft.saveState}>{saveLabel}</span>{draft.saveState === 'conflict' && <button type='button' onClick={draft.resolveConflict}>Save this tab</button>}<span>{text.split('\n').length} lines · {bytes < 1000 ? `${bytes} B` : `${(bytes / 1000).toFixed(1)} kB`}</span></footer>
           {dragging && <div className={css.dropOverlay}>Drop one YAML or JSON report · up to 2 MB</div>}

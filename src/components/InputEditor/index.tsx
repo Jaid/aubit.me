@@ -1,6 +1,6 @@
 import type {MonacoApi, MonacoEditor} from '#src/lib/monaco.ts'
 import type {SourceEdit} from '#src/lib/report/Finding.ts'
-import type {InputIssue} from '#src/lib/report/index.ts'
+import type {InputIssue, ParseResult} from '#src/lib/report/index.ts'
 import type {Ref} from 'react'
 
 import {documentJsonSchema} from 'aubit-schema'
@@ -9,7 +9,7 @@ import {useEffect, useImperativeHandle, useRef} from 'react'
 
 import EditorBoundary from '#component/EditorBoundary'
 import {useTheme} from '#src/hooks/useTheme.ts'
-import {needsSyntaxOnlyEditor, registerSafeYamlLanguage, safeYamlLanguage} from '#src/lib/editorSafety.ts'
+import {needsSyntaxOnlyEditor, registerBlockScalars, registerSafeYamlLanguage, safeYamlLanguage} from '#src/lib/editorSafety.ts'
 import {revealEntry, revealRange, trackCaretPlacement} from '#src/lib/monaco.ts'
 
 import css from './style.module.sass'
@@ -23,6 +23,7 @@ export type InputEditorHandle = {
 }
 const flashDuration = 700
 type Props = {
+  blockScalarLines?: ParseResult['blockScalarLines']
   disabled?: boolean
   issues: ReadonlyArray<InputIssue>
   language: 'json' | 'yaml'
@@ -32,12 +33,13 @@ type Props = {
   value: string
 }
 
-export default function InputEditor({value, language, disabled, issues, onChange, onCursorOffsetChange, ref}: Props) {
+export default function InputEditor({value, language, disabled, issues, blockScalarLines, onChange, onCursorOffsetChange, ref}: Props) {
   const theme = useTheme()
   const syntaxOnly = needsSyntaxOnlyEditor(value)
   const editorLanguage = syntaxOnly ? safeYamlLanguage : language
   const editorRef = useRef<MonacoEditor | null>(null)
   const monacoRef = useRef<MonacoApi | null>(null)
+  const scalars = useRef<ReturnType<typeof registerBlockScalars> | null>(null)
   const disposables = useRef<Array<{dispose: () => void}>>([])
   const cursorCallbackRef = useRef(onCursorOffsetChange)
   const flash = useRef<{
@@ -111,13 +113,14 @@ export default function InputEditor({value, language, disabled, issues, onChange
       }
     },
   }), [])
-  const applyMarkers = () => {
+  const applyAnalysis = () => {
     const editor = editorRef.current
     const monaco = monacoRef.current
     const model = editor?.getModel()
     if (!monaco || !model) {
       return
     }
+    scalars.current?.update(blockScalarLines)
     const markers = issues.filter(issue => (syntaxOnly || issue.source !== 'schema') && issue.location).map(issue => {
       const location = issue.location!
       const start = model.getPositionAt(location.start)
@@ -133,7 +136,7 @@ export default function InputEditor({value, language, disabled, issues, onChange
     })
     monaco.editor.setModelMarkers(model, 'aubit-input', markers)
   }
-  useEffect(applyMarkers, [issues, syntaxOnly])
+  useEffect(applyAnalysis, [issues, syntaxOnly, blockScalarLines])
   const handleMount = (editor: MonacoEditor, monaco: MonacoApi) => {
     stopFlash()
     for (const disposable of disposables.current) {
@@ -141,13 +144,14 @@ export default function InputEditor({value, language, disabled, issues, onChange
     }
     editorRef.current = editor
     monacoRef.current = monaco
-    disposables.current = [editor.onDidChangeCursorPosition(event => {
+    scalars.current = registerBlockScalars(monaco, editor)
+    disposables.current = [scalars.current, editor.onDidChangeCursorPosition(event => {
       const offset = editor.getModel()?.getOffsetAt(event.position)
       if (offset !== undefined) {
         cursorCallbackRef.current?.(offset)
       }
     }), trackCaretPlacement(editor)]
-    applyMarkers()
+    applyAnalysis()
   }
   const handleChange = (next: string | undefined) => {
     const text = next ?? ''
@@ -176,6 +180,7 @@ export default function InputEditor({value, language, disabled, issues, onChange
             bottom: 10,
           },
           wordWrap: 'on',
+          'semanticHighlighting.enabled': true,
           tabSize: 2,
           scrollBeyondLastLine: false,
         }} path='file:///aubit-input' readOnly={disabled} schema={syntaxOnly ? undefined : documentJsonSchema} value={value} onChange={handleChange} onMount={handleMount}

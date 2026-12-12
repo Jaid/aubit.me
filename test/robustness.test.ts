@@ -250,6 +250,26 @@ describe('complete edit support and exports', () => {
   })
 })
 describe('editor and source mapping', () => {
+  test.each(['\n', '\r\n'])('tracks only block scalar bodies across indentation changes with %j line endings', newline => {
+    const text = [
+      'entries: {}',
+      'metadata:',
+      '  empty: |-',
+      '  literal: |2- # indented code',
+      '        if (ready) {',
+      '          run()',
+      '        }',
+      '',
+      '    const body: string = response',
+      '  sibling: ordinary',
+      '  folded: >-',
+      '    key: part of the text',
+      '      nested: still text',
+    ].join(newline)
+    const result = parseInput(text)
+    expect(result.issues).toEqual([])
+    expect(result.blockScalarLines).toEqual([[5, 9], [12, 13]])
+  })
   test('only oversized input uses the syntax-only editor', () => {
     expect(needsSyntaxOnlyEditor('x'.repeat(maxInputBytes))).toBe(false)
     expect(needsSyntaxOnlyEditor('x'.repeat(maxInputBytes + 1))).toBe(true)
